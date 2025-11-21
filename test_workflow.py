@@ -10,35 +10,23 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 lib_python_path = os.path.join(current_dir, 'lib', 'python')
 sys.path.insert(0, lib_python_path)
 import orchestrator as orchestrator
-from agents import workflow_agent
 
 def main():
-    function_name = "ExecuteMathFunction" # default to math example
+    function_name = "ExecuteMathFunction"
     if len(sys.argv) <= 2:
         if len(sys.argv) == 2:
             function_name = sys.argv[1] 
-        if function_name not in ("ExecuteMathFunction", "ExecuteAgentFunction"):
-            print("Function name must be ExecuteMathFunction or ExecuteAgentFunction")
+        if function_name not in ("ExecuteMathFunction"):
+            print("Function name must be ExecuteMathFunction")
             exit()
     else:
-        print("Program takes in only 1 parameter.  Usage: python test-workflow.py <ExecuteMathFunction or ExecuteAgentFunction>")
+        print("Program takes in only 1 parameter.  Usage: python test-workflow.py <ExecuteMathFunction")
         exit()
 
-    if function_name == "ExecuteAgentFunction":       
-
-        request = "perform an analysis of AMZN"
-
-        print("\n\n--------workflow_agent (start)--------")
-        start_time = time.perf_counter()
-        response = workflow_agent(request)
-        end_time = time.perf_counter()
-        workflow_agent_elapsed_time = end_time - start_time
-        print("\n--------workflow_agent (end)--------")
-
-        print(f"\nWorkflow agent elapsed time: {workflow_agent_elapsed_time:.6f} seconds")
 
 
-    elif function_name == "ExecuteMathFunction":
+
+    if function_name == "ExecuteMathFunction":
             
         # Define the workflow to calculate (((5 + 3) / (6 - 3)) - 2) * 40
         # Note: retry_enabled defaults to True for all tasks (backward compatibility)

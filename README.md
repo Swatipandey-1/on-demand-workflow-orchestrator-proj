@@ -60,16 +60,6 @@ A simple mathematical workflow that calculates `(((5 + 3) / (6 - 3)) - 2) * 40` 
 
 <img src="./media/flow-math-example.png" alt="Math Workflow Example" width="600" />
 
-### AI Agent Workflow
-
-A financial research agent that performs complex analysis on stocks by:
-1. Taking a natural language query from a user
-2. Dynamically creating a workflow based on the query
-3. Executing specialized sub-agents in parallel to gather different types of data
-4. Combining the results to provide a comprehensive analysis
-
-<img src="./media/flow-agent-example.png" alt="Agent Workflow Example" width="900" />
-
 ## Deployment
 
 ### Prerequisites
@@ -78,23 +68,10 @@ A financial research agent that performs complex analysis on stocks by:
 2. [AWS CDK](https://aws.amazon.com/cdk/) installed (`npm install -g aws-cdk`)
 3. Bootstrapped your AWS environment for CDK deployments (`cdk bootstrap`)
 4. Python 3.13 or later installed
-5. Docker installed and running (for building Lambda container images)
-6. [Enabled access to Amazon Bedrock models](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html) in your AWS account (for AI agent example which requires cross-region inference)
-   - Models: 
-      - Claude Sonnet 3.7
-      - Claude Haiku 3.5
-      - Nova Premier
-      - Nova Pro
-   - Regions:
-      - us-east-1
-      - us-east-2
-      - us-west-2
-7. IAM permissions for running test commands:
+5. IAM permissions for running test commands:
    - `ssm:GetParameter` - For retrieving configuration values
    - `dynamodb:PutItem`, `dynamodb:Query`, `dynamodb:GetItem` - For workflow task management
    - `s3:PutObject`, `s3:GetObject` - For storing and retrieving task payloads and outputs
-   - `bedrock:InvokeModelWithResponseStream` - For invoking workflow agent locally to generate & submit workflow definition
-
 ### Setup and Deployment
 
 1. Create a virtual environment:
@@ -122,10 +99,6 @@ After deployment, you can test the solution with the included examples:
    python test_workflow.py ExecuteMathFunction
    ```
 
-2. Run the AI agent workflow example:
-   ```
-   python test_workflow.py ExecuteAgentFunction
-   ```
 
 ### Clean Up
 
@@ -133,13 +106,3 @@ When you're done experimenting with the solution, remove all resources by runnin
 ```
 ./destroy.sh
 ```
-
-
-## Security
-
-See [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications) for more information.
-
-## License
-
-This library is licensed under the MIT-0 License. See the LICENSE file.
-

@@ -8,7 +8,6 @@ from aws_cdk import (
     aws_iam as iam,
     aws_lambda_event_sources as lambda_event_sources,
     aws_ssm as ssm,
-    aws_ecr_assets as ecr_assets,
 )
 import json
 from constructs import Construct
@@ -48,7 +47,7 @@ class OnDemandOrchestratorStack(Stack):
             billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
             stream=dynamodb.StreamViewType.NEW_IMAGE,
             removal_policy=RemovalPolicy.DESTROY,  # For development only, use RETAIN for production
-            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(point_in_time_recovery_enabled=True),  # Enable point-in-time recovery
+            point_in_time_recovery=True,  # Enable point-in-time recovery
             time_to_live_attribute="ttl",  # Enable TTL with the ttl attribute
         )
 
@@ -207,31 +206,7 @@ class OnDemandOrchestratorStack(Stack):
                 resources=["*"]
             )
         )
-        execute_lambda_role.add_to_policy(
-            iam.PolicyStatement(
-                actions=[
-                    "bedrock:InvokeModelWithResponseStream",
-                ],
-                resources=[
-                    f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/us.anthropic.claude-3-7-sonnet-20250219-v1:0",
-                    f"arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-7-sonnet-20250219-v1:0",
-                    f"arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-3-7-sonnet-20250219-v1:0",
-                    f"arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-3-7-sonnet-20250219-v1:0",
-                    f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/us.anthropic.claude-3-5-haiku-20241022-v1:0",
-                    f"arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0",
-                    f"arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0",
-                    f"arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-3-5-haiku-20241022-v1:0",
-                    f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/us.amazon.nova-pro-v1:0",
-                    f"arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-pro-v1:0",
-                    f"arn:aws:bedrock:us-east-2::foundation-model/amazon.nova-pro-v1:0",
-                    f"arn:aws:bedrock:us-west-2::foundation-model/amazon.nova-pro-v1:0",
-                    f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/us.amazon.nova-premier-v1:0",
-                    f"arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-premier-v1:0",
-                    f"arn:aws:bedrock:us-east-2::foundation-model/amazon.nova-premier-v1:0",
-                    f"arn:aws:bedrock:us-west-2::foundation-model/amazon.nova-premier-v1:0",
-                ]
-            )
-        )
+        
         execute_lambda_role.add_to_policy(
             iam.PolicyStatement(
                 actions=[
@@ -276,7 +251,7 @@ class OnDemandOrchestratorStack(Stack):
         lambda_layer = lambda_.LayerVersion(
             self, "OrchestratorLayer",
             code=lambda_.Code.from_asset("lib"),
-            compatible_runtimes=[lambda_.Runtime.PYTHON_3_13],
+            compatible_runtimes=[lambda_.Runtime.PYTHON_3_10],
             description="Common utilities for the on-demand orchestrator Lambda functions",
             layer_version_name="orchestrator-layer"
         )
@@ -286,7 +261,7 @@ class OnDemandOrchestratorStack(Stack):
         execute_handler_function = lambda_.Function(
             self, "ExecuteHandlerFunction",
             function_name="ExecuteHandlerFunction",
-            runtime=lambda_.Runtime.PYTHON_3_13, 
+            runtime=lambda_.Runtime.PYTHON_3_10, 
             handler="index.handler",
             code=lambda_.Code.from_asset("src/functions/execute"),
             timeout=Duration.minutes(15),
@@ -297,26 +272,11 @@ class OnDemandOrchestratorStack(Stack):
         )
         execute_handler_function.apply_removal_policy(RemovalPolicy.DESTROY)
 
-        # Create execute agent function 
-        execute_agent_function = lambda_.DockerImageFunction(
-            self, "ExecuteAgentFunction",
-            function_name="ExecuteAgentFunction",
-            code=lambda_.DockerImageCode.from_image_asset(
-                directory="src/functions/execute_agent",
-                platform=ecr_assets.Platform.LINUX_AMD64
-            ),
-            timeout=Duration.minutes(15),
-            role=execute_lambda_role,
-            environment={},
-            memory_size=512
-        )
-        execute_agent_function.apply_removal_policy(RemovalPolicy.DESTROY)
-
         # Create execute math function 
         execute_math_function = lambda_.Function(
             self, "ExecuteMathFunction",
             function_name="ExecuteMathFunction",
-            runtime=lambda_.Runtime.PYTHON_3_13, 
+            runtime=lambda_.Runtime.PYTHON_3_10, 
             handler="index.handler",
             code=lambda_.Code.from_asset("src/functions/execute_math"),
             timeout=Duration.minutes(15),
@@ -333,7 +293,6 @@ class OnDemandOrchestratorStack(Stack):
                 actions=["lambda:InvokeFunction"],
                 resources=[
                     f"{execute_math_function.function_arn}", 
-                    f"{execute_agent_function.function_arn}",
                 ]
             )
         )
@@ -341,7 +300,7 @@ class OnDemandOrchestratorStack(Stack):
         # Create monitor function
         monitor_function = lambda_.Function(
             self, "MonitorFunction",
-            runtime=lambda_.Runtime.PYTHON_3_13, 
+            runtime=lambda_.Runtime.PYTHON_3_10, 
             handler="index.handler",
             code=lambda_.Code.from_asset("src/functions/monitor"),
             timeout=Duration.minutes(15),
@@ -374,3 +333,8 @@ class OnDemandOrchestratorStack(Stack):
         )
         
         monitor_function.add_event_source(event_source)
+        # Suppress CDK Nag warning for Python runtime version
+        from cdk_nag import NagSuppressions
+        NagSuppressions.add_stack_suppressions(self, [
+            {"id": "AwsSolutions-L1", "reason": "Using Python 3.10 for compatibility at this time."}
+        ])
