@@ -6,3 +6,17 @@ __pycache__/
 *.log
 *.tmp
 *.pyc
+cdk.out/
+__pycache__/
+*.pyc
+*.log
+*.zip
+*.tmp
+*.bak
+cdk.out/
+__pycache__/
+*.pyc
+*.log
+*.zip
+*.tmp
+*.bak
